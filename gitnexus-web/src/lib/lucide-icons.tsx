@@ -56,6 +56,7 @@ export {
   ChevronUp,
   Code,
   Copy,
+  Download,
   Eye,
   EyeOff,
   FileArchive,

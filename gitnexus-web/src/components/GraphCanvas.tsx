@@ -9,6 +9,7 @@ import {
   Pause,
   Lightbulb,
   LightbulbOff,
+  Download,
 } from '@/lib/lucide-icons';
 import { useSigma } from '../hooks/useSigma';
 import { useAppState } from '../hooks/useAppState';
@@ -228,6 +229,28 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle>((_, ref) => {
     resetZoom();
   }, [setSelectedNode, setSigmaSelectedNode, resetZoom]);
 
+  // Export graph as PNG by compositing all Sigma canvas layers
+  const handleExportPng = useCallback(() => {
+    const sigma = sigmaRef.current;
+    if (!sigma) return;
+    const container = sigma.getContainer();
+    const canvases = container.querySelectorAll<HTMLCanvasElement>('canvas');
+    if (!canvases.length) return;
+    const { offsetWidth: w, offsetHeight: h } = container;
+    const offscreen = document.createElement('canvas');
+    offscreen.width = w;
+    offscreen.height = h;
+    const ctx = offscreen.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#06060a'; // --color-void
+    ctx.fillRect(0, 0, w, h);
+    canvases.forEach((c) => ctx.drawImage(c, 0, 0));
+    const link = document.createElement('a');
+    link.download = `gitnexus-graph-${new Date().toISOString().slice(0, 10)}.png`;
+    link.href = offscreen.toDataURL('image/png');
+    link.click();
+  }, [sigmaRef]);
+
   return (
     <div className="relative h-full w-full bg-void">
       {/* Background gradient */}
@@ -336,6 +359,18 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle>((_, ref) => {
           title={isLayoutRunning ? 'Stop Layout' : 'Run Layout Again'}
         >
           {isLayoutRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        </button>
+
+        {/* Divider */}
+        <div className="my-1 h-px bg-border-subtle" />
+
+        {/* Export graph as PNG */}
+        <button
+          onClick={handleExportPng}
+          className="flex h-9 w-9 items-center justify-center rounded-md border border-border-subtle bg-elevated text-text-secondary transition-colors hover:bg-hover hover:text-text-primary"
+          title="Export graph as PNG"
+        >
+          <Download className="h-4 w-4" />
         </button>
       </div>
 
